@@ -1,0 +1,290 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { createClient } from "../../lib/supabase";
+
+export const prerender = false;
+
+const supabase = createClient({
+  request: Astro.request,
+  cookies: Astro.cookies,
+});
+
+const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+if (user) {
+  return Astro.redirect("/admin");
+}
+---
+
+<Layout title="Admin Login">
+
+  <div class="login-page">
+
+    <div class="login-card">
+
+      <div class="logo">
+        <span>IEEE</span>
+        <small>STUDENT BRANCH</small>
+      </div>
+
+      <h1>Admin Login</h1>
+
+      <p class="subtitle">
+        Sign in to manage your website.
+      </p>
+
+      <form id="login-form">
+
+        <div class="form-group">
+
+          <label for="email">
+            Email
+          </label>
+
+          <input
+            id="email"
+            type="email"
+            placeholder="admin@example.com"
+            required
+          />
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label for="password">
+            Password
+          </label>
+
+          <input
+            id="password"
+            type="password"
+            placeholder="Enter your password"
+            required
+          />
+
+        </div>
+
+
+        <button type="submit">
+          Login
+        </button>
+
+        <p id="error-message"></p>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</Layout>
+
+
+<script>
+  import { createBrowserClient } from "@supabase/ssr";
+
+  const supabase = createBrowserClient(
+    import.meta.env.PUBLIC_SUPABASE_URL,
+    import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  );
+
+  const form =
+    document.querySelector("#login-form");
+
+  const errorMessage =
+    document.querySelector("#error-message");
+
+  form?.addEventListener(
+    "submit",
+    async (event) => {
+
+      event.preventDefault();
+
+      const emailInput =
+        document.querySelector(
+          "#email"
+        ) as HTMLInputElement;
+
+      const passwordInput =
+        document.querySelector(
+          "#password"
+        ) as HTMLInputElement;
+
+
+      const email = emailInput.value;
+
+      const password =
+        passwordInput.value;
+
+
+      if (errorMessage) {
+        errorMessage.textContent =
+          "Signing in...";
+      }
+
+
+      const {
+        error,
+      } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+
+      if (error) {
+
+        if (errorMessage) {
+          errorMessage.textContent =
+            error.message;
+        }
+
+        return;
+      }
+
+
+      window.location.href = "/admin";
+
+    }
+  );
+</script>
+
+
+<style>
+
+  .login-page {
+    min-height: 75vh;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 60px 20px;
+
+    background: #f5f8fa;
+  }
+
+  .login-card {
+    width: 100%;
+
+    max-width: 430px;
+
+    background: white;
+
+    padding: 45px;
+
+    border-radius: 12px;
+
+    border: 1px solid #e5e7eb;
+
+    box-shadow:
+      0 15px 40px
+      rgba(0, 0, 0, 0.08);
+  }
+
+  .logo {
+    display: flex;
+
+    flex-direction: column;
+
+    margin-bottom: 35px;
+  }
+
+  .logo span {
+    color: #00629b;
+
+    font-size: 26px;
+
+    font-weight: 800;
+  }
+
+  .logo small {
+    color: #6b7280;
+
+    font-size: 11px;
+
+    letter-spacing: 2px;
+
+    margin-top: 3px;
+  }
+
+  h1 {
+    margin: 0 0 8px;
+
+    font-size: 32px;
+  }
+
+  .subtitle {
+    color: #6b7280;
+
+    margin-bottom: 30px;
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    margin-bottom: 8px;
+  }
+
+  input {
+    width: 100%;
+
+    padding: 13px 14px;
+
+    border: 1px solid #d1d5db;
+
+    border-radius: 6px;
+
+    outline: none;
+  }
+
+  input:focus {
+    border-color: #00629b;
+  }
+
+  button {
+    width: 100%;
+
+    padding: 14px;
+
+    margin-top: 10px;
+
+    border: none;
+
+    border-radius: 6px;
+
+    background: #00629b;
+
+    color: white;
+
+    font-weight: 700;
+
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #004f7d;
+  }
+
+  #error-message {
+    color: #dc2626;
+
+    font-size: 14px;
+
+    margin-top: 15px;
+  }
+
+</style>

@@ -1,0 +1,814 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import { createClient } from "../../../lib/supabase";
+
+export const prerender = false;
+
+const supabase = createClient({
+  request: Astro.request,
+  cookies: Astro.cookies,
+});
+
+const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+if (!user) {
+  return Astro.redirect("/admin/login");
+}
+---
+
+<Layout title="Add Event">
+
+  <div class="page">
+
+    <div class="page-header">
+
+      <div>
+        <a href="/admin/events" class="back">
+          ← Back to Events
+        </a>
+
+        <p class="label">
+          ADMIN PANEL
+        </p>
+
+        <h1>
+          Add Event
+        </h1>
+
+        <p class="subtitle">
+          Create a new IEEE Student Branch event.
+        </p>
+      </div>
+
+    </div>
+
+
+    <form id="event-form">
+
+      <div class="form-grid">
+
+        <!-- LEFT -->
+
+        <div class="main-column">
+
+          <div class="card">
+
+            <h2>Event Information</h2>
+
+            <div class="field">
+
+              <label for="title">
+                Event Title *
+              </label>
+
+              <input
+                id="title"
+                type="text"
+                placeholder="e.g. Robotics Workshop"
+                required
+              />
+
+            </div>
+
+
+            <div class="field">
+
+              <label for="description">
+                Description
+              </label>
+
+              <textarea
+                id="description"
+                rows="7"
+                placeholder="Describe your event..."
+              ></textarea>
+
+            </div>
+
+
+            <div class="two-columns">
+
+              <div class="field">
+
+                <label for="date">
+                  Date *
+                </label>
+
+                <input
+                  id="date"
+                  type="date"
+                  required
+                />
+
+              </div>
+
+
+              <div class="field">
+
+                <label for="time">
+                  Time
+                </label>
+
+                <input
+                  id="time"
+                  type="time"
+                />
+
+              </div>
+
+            </div>
+
+
+            <div class="field">
+
+              <label for="location">
+                Location
+              </label>
+
+              <input
+                id="location"
+                type="text"
+                placeholder="University Auditorium"
+              />
+
+            </div>
+
+
+            <div class="field">
+
+              <label for="registration">
+                Registration URL
+              </label>
+
+              <input
+                id="registration"
+                type="url"
+                placeholder="https://example.com/register"
+              />
+
+            </div>
+
+          </div>
+
+
+          <div class="card">
+
+            <h2>Event Image</h2>
+
+            <p class="help">
+              Upload a JPG, PNG or WebP image.
+            </p>
+
+
+            <div class="upload-area">
+
+              <input
+                id="image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+              />
+
+              <label for="image">
+
+                <span class="upload-icon">
+                  ↑
+                </span>
+
+                <strong>
+                  Choose an image
+                </strong>
+
+                <small>
+                  JPG, PNG or WebP
+                </small>
+
+              </label>
+
+            </div>
+
+
+            <div
+              id="preview-container"
+              class="preview-container"
+              hidden
+            >
+              <img
+                id="preview"
+                alt="Image preview"
+              />
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- RIGHT -->
+
+        <div class="side-column">
+
+          <div class="card">
+
+            <h2>Publishing</h2>
+
+            <label class="checkbox">
+
+              <input
+                id="published"
+                type="checkbox"
+                checked
+              />
+
+              <span>
+                Publish this event
+              </span>
+
+            </label>
+
+            <p class="help">
+              Published events will appear on the
+              public Events page.
+            </p>
+
+          </div>
+
+
+          <div class="card">
+
+            <h2>Actions</h2>
+
+            <button
+              type="submit"
+              id="save-button"
+              class="save-button"
+            >
+              Create Event
+            </button>
+
+            <a
+              href="/admin/events"
+              class="cancel-button"
+            >
+              Cancel
+            </a>
+
+            <p
+              id="message"
+              class="message"
+            ></p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</Layout>
+
+
+<script>
+  import { createBrowserClient } from "@supabase/ssr";
+
+  const supabase = createBrowserClient(
+    import.meta.env.PUBLIC_SUPABASE_URL,
+    import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  );
+
+
+  const form =
+    document.querySelector("#event-form");
+
+  const imageInput =
+    document.querySelector("#image") as HTMLInputElement;
+
+  const preview =
+    document.querySelector("#preview") as HTMLImageElement;
+
+  const previewContainer =
+    document.querySelector("#preview-container") as HTMLElement;
+
+  const saveButton =
+    document.querySelector("#save-button") as HTMLButtonElement;
+
+  const message =
+    document.querySelector("#message") as HTMLElement;
+
+
+  /*
+   * IMAGE PREVIEW
+   */
+
+  imageInput?.addEventListener(
+    "change",
+    () => {
+
+      const file =
+        imageInput.files?.[0];
+
+      if (!file) {
+        previewContainer.hidden = true;
+        return;
+      }
+
+      preview.src =
+        URL.createObjectURL(file);
+
+      previewContainer.hidden = false;
+    }
+  );
+
+
+  /*
+   * CREATE EVENT
+   */
+
+  form?.addEventListener(
+    "submit",
+    async (event) => {
+
+      event.preventDefault();
+
+
+      saveButton.disabled = true;
+      saveButton.textContent =
+        "Creating...";
+
+      message.textContent = "";
+      message.className = "message";
+
+
+      const title =
+        (
+          document.querySelector(
+            "#title"
+          ) as HTMLInputElement
+        ).value.trim();
+
+
+      const description =
+        (
+          document.querySelector(
+            "#description"
+          ) as HTMLTextAreaElement
+        ).value.trim();
+
+
+      const eventDate =
+        (
+          document.querySelector(
+            "#date"
+          ) as HTMLInputElement
+        ).value;
+
+
+      const eventTime =
+        (
+          document.querySelector(
+            "#time"
+          ) as HTMLInputElement
+        ).value;
+
+
+      const location =
+        (
+          document.querySelector(
+            "#location"
+          ) as HTMLInputElement
+        ).value.trim();
+
+
+      const registrationUrl =
+        (
+          document.querySelector(
+            "#registration"
+          ) as HTMLInputElement
+        ).value.trim();
+
+
+      const published =
+        (
+          document.querySelector(
+            "#published"
+          ) as HTMLInputElement
+        ).checked;
+
+
+      /*
+       * Generate slug
+       */
+
+      const slug =
+        title
+          .toLowerCase()
+          .trim()
+          .replace(
+            /[^a-z0-9\s-]/g,
+            ""
+          )
+          .replace(
+            /\s+/g,
+            "-"
+          )
+          .replace(
+            /-+/g,
+            "-"
+          ) +
+        "-" +
+        Date.now();
+
+
+      /*
+       * IMAGE UPLOAD
+       */
+
+      let imageUrl =
+        null;
+
+      const file =
+        imageInput.files?.[0];
+
+
+      if (file) {
+
+        const extension =
+          file.name
+            .split(".")
+            .pop()
+            ?.toLowerCase() || "jpg";
+
+
+        const fileName =
+          `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+
+        const filePath =
+          `events/${fileName}`;
+
+
+        const {
+          error: uploadError
+        } = await supabase.storage
+          .from("event-images")
+          .upload(
+            filePath,
+            file,
+            {
+              cacheControl: "3600",
+              upsert: false,
+            }
+          );
+
+
+        if (uploadError) {
+
+          message.textContent =
+            uploadError.message;
+
+          message.className =
+            "message error-message";
+
+          saveButton.disabled = false;
+
+          saveButton.textContent =
+            "Create Event";
+
+          return;
+        }
+
+
+        const {
+          data: publicUrl
+        } =
+          supabase.storage
+            .from("event-images")
+            .getPublicUrl(filePath);
+
+
+        imageUrl =
+          publicUrl.publicUrl;
+      }
+
+
+      /*
+       * INSERT EVENT
+       */
+
+      const {
+        error
+      } = await supabase
+        .from("events")
+        .insert({
+
+          title,
+
+          slug,
+
+          description:
+            description || null,
+
+          event_date:
+            eventDate,
+
+          event_time:
+            eventTime || null,
+
+          location:
+            location || null,
+
+          image_url:
+            imageUrl,
+
+          registration_url:
+            registrationUrl || null,
+
+          published,
+
+        });
+
+
+      if (error) {
+
+        message.textContent =
+          error.message;
+
+        message.className =
+          "message error-message";
+
+        saveButton.disabled = false;
+
+        saveButton.textContent =
+          "Create Event";
+
+        return;
+      }
+
+
+      message.textContent =
+        "Event created successfully!";
+
+      message.className =
+        "message success-message";
+
+
+      setTimeout(() => {
+
+        window.location.href =
+          "/admin/events";
+
+      }, 800);
+
+    }
+  );
+</script>
+
+
+<style>
+
+  .page {
+    max-width: 1200px;
+    margin: auto;
+    padding: 50px 24px;
+  }
+
+  .back {
+    display: inline-block;
+    color: #00629b;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 25px;
+  }
+
+  .label {
+    color: #00629b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin: 0 0 8px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 42px;
+  }
+
+  .subtitle {
+    color: #6b7280;
+    margin-top: 8px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 25px;
+    margin-top: 40px;
+  }
+
+  .main-column,
+  .side-column {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 30px;
+  }
+
+  .card h2 {
+    font-size: 20px;
+    margin: 0 0 25px;
+  }
+
+  .field {
+    margin-bottom: 22px;
+  }
+
+  .field:last-child {
+    margin-bottom: 0;
+  }
+
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  input[type="text"],
+  input[type="date"],
+  input[type="time"],
+  input[type="url"],
+  textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    outline: none;
+    background: white;
+  }
+
+  textarea {
+    resize: vertical;
+    line-height: 1.6;
+  }
+
+  input:focus,
+  textarea:focus {
+    border-color: #00629b;
+  }
+
+  .two-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+
+  .help {
+    color: #6b7280;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .upload-area {
+    border: 2px dashed #d1d5db;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .upload-area input {
+    display: none;
+  }
+
+  .upload-area label {
+    min-height: 180px;
+    padding: 30px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .upload-icon {
+    font-size: 32px;
+    color: #00629b;
+  }
+
+  .upload-area strong {
+    font-size: 14px;
+  }
+
+  .upload-area small {
+    color: #9ca3af;
+  }
+
+  .preview-container {
+    margin-top: 20px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .preview-container img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+  }
+
+  .checkbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .checkbox input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .save-button {
+    width: 100%;
+    padding: 14px;
+    background: #00629b;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .save-button:hover {
+    background: #004f7d;
+  }
+
+  .save-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .cancel-button {
+    display: block;
+    text-align: center;
+    padding: 13px;
+    border: 1px solid #d1d5db;
+    color: #374151;
+    text-decoration: none;
+    border-radius: 6px;
+    margin-top: 10px;
+    font-weight: 600;
+  }
+
+  .message {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .success-message {
+    color: #166534;
+  }
+
+  .error-message {
+    color: #b91c1c;
+  }
+
+  @media (max-width: 850px) {
+
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
+
+  }
+
+  @media (max-width: 550px) {
+
+    .page {
+      padding: 35px 20px;
+    }
+
+    h1 {
+      font-size: 34px;
+    }
+
+    .card {
+      padding: 22px;
+    }
+
+    .two-columns {
+      grid-template-columns: 1fr;
+    }
+
+  }
+
+</style>

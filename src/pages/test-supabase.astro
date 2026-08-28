@@ -1,0 +1,212 @@
+---
+import { createClient } from "../lib/supabase";
+
+export const prerender = false;
+
+const supabase = createClient({
+  request: Astro.request,
+  cookies: Astro.cookies,
+});
+
+const {
+  data: events,
+  error,
+} = await supabase
+  .from("events")
+  .select("*")
+  .order("event_date", {
+    ascending: true,
+  });
+---
+
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width"
+  />
+
+  <title>Supabase Test</title>
+</head>
+
+<body>
+
+  <main>
+
+    <h1>
+      Supabase Events
+    </h1>
+
+    {error && (
+      <div class="error">
+        <strong>
+          Supabase Error:
+        </strong>
+
+        <p>
+          {error.message}
+        </p>
+      </div>
+    )}
+
+
+    {events && events.length > 0 ? (
+
+      <div class="events">
+
+        {events.map((event) => (
+
+          <article class="event">
+
+            {event.image_url && (
+              <img
+                src={event.image_url}
+                alt={event.title}
+              />
+            )}
+
+            <div>
+
+              <h2>
+                {event.title}
+              </h2>
+
+              <p>
+                {event.description}
+              </p>
+
+              <p>
+                📅 {event.event_date}
+              </p>
+
+              {event.event_time && (
+                <p>
+                  🕐 {event.event_time}
+                </p>
+              )}
+
+              {event.location && (
+                <p>
+                  📍 {event.location}
+                </p>
+              )}
+
+            </div>
+
+          </article>
+
+        ))}
+
+      </div>
+
+    ) : !error ? (
+
+      <p>
+        No events found.
+      </p>
+
+    ) : null}
+
+  </main>
+
+</body>
+
+</html>
+
+
+<style>
+
+  body {
+    margin: 0;
+
+    font-family:
+      Arial,
+      Helvetica,
+      sans-serif;
+
+    background: #f5f7fa;
+
+    color: #111827;
+  }
+
+  main {
+    max-width: 900px;
+
+    margin: auto;
+
+    padding: 60px 20px;
+  }
+
+  h1 {
+    margin-bottom: 30px;
+  }
+
+  .events {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 20px;
+  }
+
+  .event {
+    background: white;
+
+    border: 1px solid #e5e7eb;
+
+    border-radius: 10px;
+
+    padding: 20px;
+
+    display: flex;
+
+    gap: 20px;
+  }
+
+  .event img {
+    width: 180px;
+
+    height: 120px;
+
+    object-fit: cover;
+
+    border-radius: 6px;
+  }
+
+  .event h2 {
+    margin-top: 0;
+  }
+
+  .event p {
+    color: #6b7280;
+
+    line-height: 1.6;
+  }
+
+  .error {
+    background: #fee2e2;
+
+    color: #991b1b;
+
+    padding: 20px;
+
+    border-radius: 8px;
+  }
+
+  @media (max-width: 600px) {
+
+    .event {
+      flex-direction: column;
+    }
+
+    .event img {
+      width: 100%;
+
+      height: 200px;
+    }
+
+  }
+
+</style>
